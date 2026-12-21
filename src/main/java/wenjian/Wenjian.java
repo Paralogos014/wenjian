@@ -1,0 +1,139 @@
+package wenjian;
+
+import java.util.function.BiPredicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.*;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod("wenjian")
+public final class Wenjian {
+    static final DeferredRegister.Items ITEMS=DeferredRegister.createItems("wenjian");
+    static final DeferredRegister.Blocks BLOCKS=DeferredRegister.createBlocks("wenjian");
+    static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,"wenjian");
+    static final net.neoforged.neoforge.registries.DeferredItem<Item> BINDER=ITEMS.registerSimpleItem("binder",new Item.Properties().stacksTo(1));
+    static final net.neoforged.neoforge.registries.DeferredItem<Item> MODERN=ITEMS.registerSimpleItem("modern_book",new Item.Properties().stacksTo(1));
+    static final net.neoforged.neoforge.registries.DeferredItem<Item> JOURNAL=ITEMS.registerSimpleItem("pocket_journal",new Item.Properties().stacksTo(1));
+    static final net.neoforged.neoforge.registries.DeferredItem<Item> SCROLL=ITEMS.registerSimpleItem("bamboo_scroll",new Item.Properties().stacksTo(1));
+    static final java.util.function.Supplier<PlacedBook> PLACED=BLOCKS.registerBlock("placed_book",PlacedBook::new,
+            BlockBehaviour.Properties.of().strength(.3f).noOcclusion().noLootTable().sound(net.minecraft.world.level.block.SoundType.WOOD));
+    static final java.util.function.Supplier<BlockEntityType<PlacedBook.Copy>> COPY=ENTITIES.register("placed_book",
+            ()->BlockEntityType.Builder.of(PlacedBook.Copy::new,PLACED.get()).build(null));
+
+    private static BiPredicate<ServerPlayer,BlockPos> nearby=(player,pos)->player.canInteractWithBlock(pos,0);
+    public static void installLocalReach(BiPredicate<ServerPlayer,BlockPos> reach) { nearby=reach; }
+    static boolean near(ServerPlayer p,BlockPos pos) { return p.level().hasChunkAt(pos)&&nearby.test(p,pos); }
+    static ReadingDesk desk;
+    static CardDesk cards;
+
+    public Wenjian(IEventBus bus) {
+        ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus);
+        bus.addListener(Wire::register);
+        bus.addListener((BuildCreativeModeTabContentsEvent e)->{
+            if(e.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(BINDER.get()); e.accept(MODERN.get());e.accept(JOURNAL.get());e.accept(SCROLL.get());
+            }
+        });
+        var events=NeoForge.EVENT_BUS;
+        events.addListener((ServerStartedEvent e)->{desk=new ReadingDesk(e.getServer());cards=new CardDesk();});
+        events.addListener((ServerStoppingEvent e)->{if(desk!=null)desk.close();desk=null;cards=null;});
+        events.addListener((ServerTickEvent.Post e)->{if(desk!=null)desk.tick();if(cards!=null)cards.tick();});
+        events.addListener((PlayerEvent.PlayerLoggedOutEvent e)->invalidate(e.getEntity()));
+        events.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->invalidate(e.getEntity()));
+        events.addListener((PlayerEvent.Clone e)->invalidate(e.getOriginal()));
+        if(net.neoforged.fml.loading.FMLEnvironment.dist==net.neoforged.api.distmarker.Dist.CLIENT){
+            wenjian.client.ReaderScreen.install();
+            wenjian.client.CardScreen.install(bus);
+        }
+        events.addListener(Wenjian::offer);
+        events.addListener(Wenjian::open);
+        events.addListener(Wenjian::surface);
+    }
+
+    private static void invalidate(net.minecraft.world.entity.player.Player player){
+        if(player instanceof ServerPlayer p){
+            if(desk!=null)desk.invalidate(p);
+            if(cards!=null)cards.invalidate(p);
+        }
+    }
+
+    static int style(ItemStack item) {
+        if(item.is(BINDER.get()))return 0;
+        if(item.is(MODERN.get()))return 1;
+        if(item.is(Items.BOOK))return 2;
+        if(item.is(JOURNAL.get()))return 3;
+        if(item.is(SCROLL.get()))return 4;
+        return -1;
+    }
+
+    private static void offer(PlayerInteractEvent.EntityInteract e) {
+        if(!(e.getTarget() instanceof net.minecraft.world.entity.player.Player) || e.getEntity()==e.getTarget()
+                || e.getEntity().isSpectator() || !wenjian.api.CardViews.accepts(e.getItemStack()))return;
+        if(cards!=null && e.getEntity() instanceof ServerPlayer owner && e.getTarget() instanceof ServerPlayer reader)
+            cards.start(owner,reader,e.getHand());
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+    }
+
+    private static void open(PlayerInteractEvent.RightClickItem e) {
+        ItemStack held=e.getItemStack();
+        if(e.getEntity().isSpectator())return;
+        if(wenjian.api.CardViews.accepts(held)){
+            if(cards!=null && e.getEntity() instanceof ServerPlayer owner)cards.start(owner,owner,e.getHand());
+            handled(e);
+            return;
+        }
+        if(style(held)<0)return;
+        if(held.is(Items.BOOK)&&!held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)&&Archive.id(held)==null)return;
+        if(e.getEntity() instanceof ServerPlayer player&&desk!=null)desk.open(player,e.getHand(),null,held);
+        handled(e);
+    }
+
+    private static void surface(PlayerInteractEvent.RightClickBlock e) {
+        var world=e.getLevel();
+        var pos=e.getPos();
+        var user=e.getEntity();
+        if(user.isSpectator())return;
+        if(world.getBlockState(pos).is(PLACED.get())) {
+            if(user instanceof ServerPlayer player&&desk!=null&&near(player,pos)
+                    &&world.getBlockEntity(pos) instanceof PlacedBook.Copy copy&&!copy.item.isEmpty()) {
+                if(user.isShiftKeyDown()&&e.getItemStack().isEmpty()&&world.mayInteract(user,pos)&&user.mayBuild()) {
+                    var breaking=new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(world,pos,world.getBlockState(pos),player);
+                    if(NeoForge.EVENT_BUS.post(breaking).isCanceled()||copy.isRemoved()||!e.getItemStack().isEmpty()){
+                        handled(e);return;
+                    }
+                    var item=copy.take();
+                    if(world.removeBlock(pos,false))user.setItemInHand(e.getHand(),item);
+                    else copy.put(item);
+                } else desk.open(player,e.getHand(),copy,copy.item);
+            }
+            handled(e);
+            return;
+        }
+        var stack=e.getItemStack();
+        int kind=style(stack);
+        if(kind<0||!user.isShiftKeyDown()||e.getFace()!=net.minecraft.core.Direction.UP)return;
+        if(user instanceof ServerPlayer p&&near(p,pos))PlacedBook.place(p,pos.above(),stack,kind);
+        handled(e);
+    }
+    private static void handled(PlayerInteractEvent.RightClickItem event) {
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+    }
+    private static void handled(PlayerInteractEvent.RightClickBlock event) {
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+    }
+}

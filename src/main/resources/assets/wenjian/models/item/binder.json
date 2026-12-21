@@ -1,0 +1,35 @@
+{
+  "parent": "wenjian:item/plain_binder",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 19701
+      },
+      "model": "wenjian:item/notice"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19702
+      },
+      "model": "wenjian:item/freight"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19703
+      },
+      "model": "wenjian:item/works"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19704
+      },
+      "model": "wenjian:item/journal"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19705
+      },
+      "model": "wenjian:item/plain_binder"
+    }
+  ]
+}

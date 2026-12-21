@@ -1,0 +1,86 @@
+import java.security.MessageDigest
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = 'wenjian'
+version = '0.3.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+neoForge {
+    version = project.neo_version
+    mods { wenjian { sourceSet(sourceSets.main) } }
+}
+
+repositories { mavenCentral() }
+sourceSets { renderer }
+configurations {
+    pdfLibraries {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+dependencies {
+    pdfLibraries 'org.apache.pdfbox:pdfbox:3.0.8'
+    pdfLibraries 'org.apache.pdfbox:pdfbox-io:3.0.8'
+    pdfLibraries 'org.apache.pdfbox:fontbox:3.0.8'
+    pdfLibraries 'commons-logging:commons-logging:1.4.0'
+    rendererImplementation files(configurations.pdfLibraries)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+tasks.named('test') { useJUnitPlatform() }
+
+// These exact archives are opened by the host's isolated PDF renderer.
+// Check them before compiling the adapter or adding them to the mod.
+def pins = file('gradle/pdf-sha256.json')
+def libs = configurations.pdfLibraries
+def verify = tasks.register('verifyPdfLibraries') {
+    inputs.file(pins)
+    inputs.files(libs)
+    doLast {
+        def expected = new JsonSlurper().parse(pins)
+        def actual = libs.files.collectEntries { lib ->
+            [(lib.name): MessageDigest.getInstance('SHA-256').digest(lib.bytes).encodeHex().toString()]
+        }
+        if (expected != actual) throw new GradleException('PDF library set or SHA-256 mismatch')
+    }
+}
+tasks.named('compileRendererJava') { dependsOn verify }
+def adapter = tasks.register('rendererArchive', Jar) {
+    archiveFileName = 'renderer.bin'
+    destinationDirectory = layout.buildDirectory.dir('embedded')
+    from sourceSets.renderer.output
+}
+def moduleVersion = project.version.toString()
+tasks.named('processResources') {
+    dependsOn verify
+    filteringCharset = 'UTF-8'
+    inputs.property 'moduleVersion', moduleVersion
+    filesMatching('META-INF/neoforge.mods.toml') { expand moduleVersion: moduleVersion }
+    from(adapter) { into 'wenjian/embedded' }
+    from(libs) { into 'wenjian/embedded'; rename { it.replace('.jar','.bin') } }
+    libs.files.each { lib ->
+        from(zipTree(lib)) {
+            include 'META-INF/LICENSE*', 'META-INF/NOTICE*'
+            into 'third-party/' + lib.name
+        }
+    }
+}
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+}
+tasks.named('jar') { from('THIRD_PARTY.md') { into 'META-INF' } }
+tasks.register('checkReader', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'wenjian.reader.ReaderCheck'
+    args layout.buildDirectory.dir('reader-check').get().asFile, '--fixture'
+}
+tasks.named('check') { dependsOn 'checkReader' }

@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "wenjian:block/binder",
+      "y": 0
+    },
+    "facing=east,kind=0": {
+      "model": "wenjian:block/binder",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "wenjian:block/binder",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "wenjian:block/binder",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "wenjian:block/modern_book",
+      "y": 0
+    },
+    "facing=east,kind=1": {
+      "model": "wenjian:block/modern_book",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "wenjian:block/modern_book",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "wenjian:block/modern_book",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "wenjian:block/classic_book",
+      "y": 0
+    },
+    "facing=east,kind=2": {
+      "model": "wenjian:block/classic_book",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "wenjian:block/classic_book",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "wenjian:block/classic_book",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "wenjian:block/pocket_journal",
+      "y": 0
+    },
+    "facing=east,kind=3": {
+      "model": "wenjian:block/pocket_journal",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "wenjian:block/pocket_journal",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "wenjian:block/pocket_journal",
+      "y": 270
+    },
+    "facing=north,kind=4": {
+      "model": "wenjian:block/bamboo_scroll",
+      "y": 0
+    },
+    "facing=east,kind=4": {
+      "model": "wenjian:block/bamboo_scroll",
+      "y": 90
+    },
+    "facing=south,kind=4": {
+      "model": "wenjian:block/bamboo_scroll",
+      "y": 180
+    },
+    "facing=west,kind=4": {
+      "model": "wenjian:block/bamboo_scroll",
+      "y": 270
+    }
+  }
+}
