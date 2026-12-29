@@ -9,7 +9,7 @@ public final class Preflight {
     private Preflight(){}
     public static void main(String[] args) throws IOException {
         if(args.length!=1){
-            System.err.println("用法  java -cp wenjian-0.3.0.jar wenjian.reader.Preflight <待检查的文稿目录>");
+            System.err.println("用法  java -cp <本端的文件模组.jar> wenjian.reader.Preflight <待检查的文稿目录>");
             System.exit(2);
         }
         if(!check(Path.of(args[0])))System.exit(1);

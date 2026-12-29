@@ -7,7 +7,7 @@ plugins {
 }
 
 group = 'wenjian'
-version = '0.3.0'
+version = '0.4.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 neoForge {
@@ -16,7 +16,12 @@ neoForge {
 }
 
 repositories { mavenCentral() }
-sourceSets { renderer }
+sourceSets {
+    main { java.srcDirs 'src/shared/java', 'src/neo/java' }
+    test { java.srcDirs 'src/sharedTest/java', 'src/neoTest/java' }
+    sideTest
+    renderer
+}
 configurations {
     pdfLibraries {
         canBeConsumed = false
@@ -35,6 +40,7 @@ dependencies {
 }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+sourceSets.sideTest.compileClasspath += sourceSets.test.compileClasspath
 tasks.named('test') { useJUnitPlatform() }
 
 // These exact archives are opened by the host's isolated PDF renderer.
@@ -76,7 +82,8 @@ tasks.named('processResources') {
 tasks.withType(Jar).configureEach {
     from(rootProject.file('LICENSE')) { into 'META-INF' }
 }
-tasks.named('jar') { from('THIRD_PARTY.md') { into 'META-INF' } }
+// Only the two physical artifacts include a marker for the intended side.
+tasks.named('jar') { enabled = false }
 tasks.register('checkReader', JavaExec) {
     dependsOn 'testClasses'
     classpath = sourceSets.test.runtimeClasspath
@@ -84,3 +91,36 @@ tasks.register('checkReader', JavaExec) {
     args layout.buildDirectory.dir('reader-check').get().asFile, '--fixture'
 }
 tasks.named('check') { dependsOn 'checkReader' }
+
+// A physical client can also host an integrated server. Both sides render
+// documents on their host, but the dedicated artifact has no client UI.
+['server','client'].each { side ->
+    def artifact = tasks.register(side+'Jar', Jar) {
+        archiveBaseName = 'wenjian-neoforge-1.21.1'
+        archiveClassifier = side
+        from('THIRD_PARTY.md') { into 'META-INF' }
+        from sourceSets.main.output
+        from("src/${side}/resources")
+        if (side == 'server') {
+            exclude 'assets/**', 'wenjian/client/**', 'wenjian/ClientInstall.class', 'wenjian/gru/*Screen*.class',
+                    'wenjian/gru/DeskClient*.class', 'wenjian/gru/BookPanel*.class',
+                    'wenjian/gru/ClientTransfers*.class', 'wenjian/gru/Inbox*.class'
+        }
+    }
+    def bundle = tasks.register(side+'Zip', Zip) {
+        archiveBaseName = 'wenjian-neoforge-1.21.1'
+        archiveClassifier = side
+        from(artifact) { into 'mods' }
+    }
+    tasks.named('assemble') { dependsOn bundle }
+    [false,true].each { legacy ->
+        def smoke = tasks.register(side+(legacy?'ActivityCheck':'Check'), JavaExec) {
+            dependsOn artifact, 'sideTestClasses'
+            classpath = files(sourceSets.sideTest.output, artifact) + (sourceSets.test.runtimeClasspath - sourceSets.main.output - sourceSets.test.output)
+            mainClass = 'wenjian.SideCheck'
+            systemProperty 'wenjian.legacy', legacy.toString()
+            args side, legacy.toString()
+        }
+        tasks.named('check') { dependsOn smoke }
+    }
+}

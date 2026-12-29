@@ -56,7 +56,7 @@ public final class PageViewport {
     public double paperY(double y) { return (y - top) / height(); }
 
     private static double limit(double offset, double size, int frame) {
-        return size <= frame ? (frame - size) / 2 : Math.clamp(offset, frame - size, 0);
+        return size <= frame ? (frame - size) / 2 : Math.max(frame - size, Math.min(0, offset));
     }
 
     private void pin(double paperX, double paperY, double screenX, double screenY) {
@@ -66,8 +66,8 @@ public final class PageViewport {
 
     public void wheel(double x, double y, double steps) {
         if (!(x >= 0 && x <= frameWidth && y >= 0 && y <= frameHeight) || !Double.isFinite(steps)) return;
-        double u = Math.clamp(paperX(x), 0, 1), v = Math.clamp(paperY(y), 0, 1);
-        zoom = Math.clamp(zoom * Math.pow(1.25, steps), 1, maxZoom);
+        double u = Math.max(0,Math.min(paperX(x),1)), v = Math.max(0,Math.min(paperY(y),1));
+        zoom = Math.max(1,Math.min(zoom * Math.pow(1.25, steps),maxZoom));
         pin(u, v, x, y);
     }
 

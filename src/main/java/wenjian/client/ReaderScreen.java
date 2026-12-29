@@ -51,11 +51,14 @@ public final class ReaderScreen extends Screen {
     private int received,total,waiting;
 
     private ReaderScreen(Output msg){
-        super(Component.literal(msg.text()));
+        this(msg,wenjian.ReadingMark.caption(msg));
+    }
+    private ReaderScreen(Output msg,wenjian.ReadingMark.Caption caption){
+        super(Component.literal(caption.display()));
         var mc=Minecraft.getInstance();
         connection=mc.getConnection();world=mc.level;player=mc.player;
         memory=wenjian.ReadingMark.read(msg.data());
-        publicTitle=wenjian.ReadingMark.title(msg.text(),msg.offset());
+        publicTitle=caption.name();
         session=msg.session();count=msg.total();editable=msg.offset()==1;
         page=Math.clamp(msg.page(),1,count);
     }

@@ -89,3 +89,5 @@ local.properties
 *.wjp
 *.pdf
 *.bin
+/wenjian-gru/
+/wenjian-inbox/

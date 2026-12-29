@@ -5,7 +5,7 @@ license="MIT"
 modId="wenjian"
 version="${moduleVersion}"
 displayName="文件"
-description='''平放、传阅与批注自己的手记，按页查看由世界提供的文档。'''
+description='''用原版书装订和阅读 PDF，按需获取页面或在收件箱接收文稿。兼容模式支持旧书册、TXT 和袖珍手记。'''
 [[dependencies.wenjian]]
 modId="neoforge"
 type="required"

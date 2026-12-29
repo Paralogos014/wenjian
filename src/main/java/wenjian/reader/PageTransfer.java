@@ -20,7 +20,7 @@ public final class PageTransfer {
     public record Chunk(Request request, int offset, int length, byte[] bytes) {}
 
     // Only a rasterizer's output belongs here. Bound client texture dimensions before decoding.
-    static boolean withinLimits(byte[] data) {
+    public static boolean withinLimits(byte[] data) {
         if (data == null || data.length < 45 || data.length > PAGE_BYTES) return false;
         var header = ByteBuffer.wrap(data);
         if (header.getLong() != 0x89504E470D0A1A0AL || header.getInt() != 13 || header.getInt() != 0x49484452) return false;

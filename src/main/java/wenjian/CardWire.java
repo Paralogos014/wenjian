@@ -52,11 +52,12 @@ public final class CardWire {
         return new CardFace(b.readUtf(24),b.readUtf(32),b.readUtf(32),b.readUtf(48),b.readUtf(32),
                 b.readUtf(48),b.readUtf(128),lines(b,3,48),lines(b,6,64));
     }
+    static java.util.function.BiConsumer<Notice,Object> display=(msg,origin)->{};
     static void register(PayloadRegistrar registrar){
         registrar.playToServer(Answer.ID,Answer.CODEC,(answer,ctx)->ctx.enqueueWork(()->{
             if(Wenjian.cards!=null && ctx.player() instanceof ServerPlayer p && p.connection==ctx.listener())
                 Wenjian.cards.reply(p,answer);
         }));
-        registrar.playToClient(Notice.ID,Notice.CODEC,(msg,ctx)->ctx.enqueueWork(()->wenjian.client.CardScreen.receive(msg,ctx.listener())));
+        registrar.playToClient(Notice.ID,Notice.CODEC,(msg,ctx)->ctx.enqueueWork(()->display.accept(msg,ctx.listener())));
     }
 }

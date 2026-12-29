@@ -18,6 +18,7 @@ import static wenjian.Wire.*;
 final class ReadingDesk implements AutoCloseable {
     private final MinecraftServer server;
     private final Shelf shelf;
+    private final java.nio.file.Path documents;
     private final HostPages delivery;
     private record Prepared(PageSeals.Grant ticket,Shelf.Page page) {}
     private final Archive archive;
@@ -37,7 +38,8 @@ final class ReadingDesk implements AutoCloseable {
         this.server=server;
         archive=Archive.get(server);
         var world=server.getWorldPath(LevelResource.ROOT);
-        shelf=new Shelf(world.resolve("wenjian"));
+        documents=world.resolve("wenjian");
+        shelf=new Shelf(documents);
         HostPages selected;
         try { selected=HostPages.open(server.isDedicatedServer(),world); }
         catch(java.io.IOException bad){
@@ -98,7 +100,10 @@ final class ReadingDesk implements AutoCloseable {
         if(!Shelf.safe(title)){access.say("请使用文件名，不要加入路径");return;}
         // Never accept an arbitrary name from a client payload. Associate only a fresh, single copy.
         inspecting.put(p.getUUID(),access);
-        async(()->shelf.inspect(title),ref->{
+        async(()->{
+            var ref=shelf.inspect(title);
+            return managed(documents,ref)?null:ref;
+        },ref->{
             if(inspecting.get(p.getUUID())!=access)return;
             inspecting.remove(p.getUUID());
             if(!access.valid() || !Objects.equals(custom,item.get(DataComponents.CUSTOM_NAME)) || Archive.id(item)!=null
@@ -113,6 +118,13 @@ final class ReadingDesk implements AutoCloseable {
             if(server.isDedicatedServer())item.remove(DataComponents.CUSTOM_NAME);
             begin(access,bound);
         });
+    }
+
+    // Legacy placed books do not carry the audience, expiry or carrier of a v4 document.
+    static boolean managed(java.nio.file.Path root,Shelf.Ref ref){
+        var file=ref.file();
+        return file.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!java.nio.file.Files.notExists(
+                root.resolve(file.substring(0,file.length()-4)+".json"),java.nio.file.LinkOption.NOFOLLOW_LINKS);
     }
 
     void invalidate(ServerPlayer p){
@@ -134,11 +146,21 @@ final class ReadingDesk implements AutoCloseable {
         if(old!=null)old.end("");
         var s=new Session(a,entry);
         active.put(uid,s);
-        String title=a.item.getHoverName().getString();
+        PacketDistributor.sendToPlayer(p,opening(s.sender.session(),bookmarks.getOrDefault(s.mark,1),
+                s.mark.book(),a.item,entry,a.copy==null));
+    }
+
+    static Output opening(UUID session,int page,UUID copy,ItemStack item,Archive.Entry entry,boolean held){
+        // The binding filename was removed before opening. Only subsequent public
+        // cover names may override the localized type. Never use the archive path.
+        Component custom=item.get(DataComponents.CUSTOM_NAME);
+        if(custom==null)custom=item.get(DataComponents.ITEM_NAME);
+        String title=custom==null?item.getDescriptionId():custom.getString();
         if(title.length()>128)title=title.substring(0,Character.isHighSurrogate(title.charAt(127))?127:128);
-        // Flag 2 is a signed notebook: display its author but never pass that suffix to the journal.
         boolean signed=!entry.signature.isEmpty();
-        s.text(OPEN,signed?2:entry.writable()&&a.copy==null?1:0,entry.count(),signed?title+" · "+entry.signature:title);
+        int mode=signed?2:entry.writable()&&held?1:0;
+        return new Output(session,custom==null?0:ReadingMark.LITERAL_COVER,OPEN,page,mode,entry.count(),
+                signed?title+" · "+entry.signature:title,ReadingMark.forBook(copy,entry.writable()));
     }
 
     void handle(ServerPlayer p,Input msg) {
@@ -195,7 +217,7 @@ final class ReadingDesk implements AutoCloseable {
             int number=current==null?bookmarks.getOrDefault(mark,1):current.page();
             if(op==TEXT)bookmarks.put(mark,number);
             PacketDistributor.sendToPlayer(access.p,new Output(sender.session(),current==null?0:current.revision(),
-                    op,number,flag,pages,text,op==OPEN?ReadingMark.forBook(mark.book(),entry.writable()):new byte[0]));
+                    op,number,flag,pages,text,new byte[0]));
         }
         void end(String reason) {
             try {
@@ -212,7 +234,7 @@ final class ReadingDesk implements AutoCloseable {
             var edition=entry.pdf;
             boolean useCache=!direct;
             async(()->{
-                if(done||current!=job)return null;
+                if(done||current!=job||managed(documents,edition))return null;
                 var key=useCache?delivery.find(shelf,edition,job.page()):null;
                 return key!=null?new Prepared(key,null):new Prepared(null,shelf.page(edition,job.page()));
             },prepared->{

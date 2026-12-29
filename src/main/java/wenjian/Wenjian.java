@@ -1,6 +1,8 @@
 package wenjian;
 
 import java.util.function.BiPredicate;
+import wenjian.gru.Books;
+import wenjian.gru.Gru;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,28 +40,38 @@ public final class Wenjian {
     static ReadingDesk desk;
     static CardDesk cards;
 
-    public Wenjian(IEventBus bus) {
-        ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus);
+    private static final boolean SERVER=Wenjian.class.getResource("dedicated.marker")!=null;
+    private static final boolean CLIENT=Wenjian.class.getResource("client.marker")!=null;
+    // The existing universal activity build keeps its registries. Side-specific builds opt in together.
+    static final boolean LEGACY=(!SERVER&&!CLIENT)||Boolean.getBoolean("wenjian.legacy");
+    static final String PROTOCOL=LEGACY?"4-activity":"4";
+
+    public Wenjian(IEventBus bus,net.neoforged.api.distmarker.Dist dist) {
+        boolean physicalClient=dist==net.neoforged.api.distmarker.Dist.CLIENT;
+        if(SERVER&&physicalClient||CLIENT&&!physicalClient)
+            throw new IllegalStateException("文件 0.4.0 安装端错误，请检查 client / server 分包");
+        Gru.install(bus,PROTOCOL);
+        if(LEGACY)registerActivity(bus);
         bus.addListener(Wire::register);
-        bus.addListener((BuildCreativeModeTabContentsEvent e)->{
-            if(e.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                e.accept(BINDER.get()); e.accept(MODERN.get());e.accept(JOURNAL.get());e.accept(SCROLL.get());
-            }
-        });
         var events=NeoForge.EVENT_BUS;
-        events.addListener((ServerStartedEvent e)->{desk=new ReadingDesk(e.getServer());cards=new CardDesk();});
+        events.addListener((ServerStartedEvent e)->{if(LEGACY)desk=new ReadingDesk(e.getServer());cards=new CardDesk();});
         events.addListener((ServerStoppingEvent e)->{if(desk!=null)desk.close();desk=null;cards=null;});
         events.addListener((ServerTickEvent.Post e)->{if(desk!=null)desk.tick();if(cards!=null)cards.tick();});
         events.addListener((PlayerEvent.PlayerLoggedOutEvent e)->invalidate(e.getEntity()));
         events.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->invalidate(e.getEntity()));
         events.addListener((PlayerEvent.Clone e)->invalidate(e.getOriginal()));
-        if(net.neoforged.fml.loading.FMLEnvironment.dist==net.neoforged.api.distmarker.Dist.CLIENT){
-            wenjian.client.ReaderScreen.install();
-            wenjian.client.CardScreen.install(bus);
-        }
         events.addListener(Wenjian::offer);
         events.addListener(Wenjian::open);
-        events.addListener(Wenjian::surface);
+    }
+
+    private static void registerActivity(IEventBus bus){
+        ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus);
+        bus.addListener((BuildCreativeModeTabContentsEvent e)->{
+            if(e.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES){
+                e.accept(BINDER.get());e.accept(MODERN.get());e.accept(JOURNAL.get());e.accept(SCROLL.get());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(Wenjian::surface);
     }
 
     private static void invalidate(net.minecraft.world.entity.player.Player player){
@@ -70,6 +82,7 @@ public final class Wenjian {
     }
 
     static int style(ItemStack item) {
+        if(!LEGACY||Books.cover(item)!=null)return -1;
         if(item.is(BINDER.get()))return 0;
         if(item.is(MODERN.get()))return 1;
         if(item.is(Items.BOOK))return 2;
@@ -95,10 +108,20 @@ public final class Wenjian {
             handled(e);
             return;
         }
+        if(useBook(held)){
+            if(e.getLevel().isClientSide)Gru.use(e.getHand());
+            handled(e);
+            return;
+        }
         if(style(held)<0)return;
         if(held.is(Items.BOOK)&&!held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)&&Archive.id(held)==null)return;
         if(e.getEntity() instanceof ServerPlayer player&&desk!=null)desk.open(player,e.getHand(),null,held);
         handled(e);
+    }
+
+    public static boolean useBook(ItemStack stack){
+        return Books.handles(stack)&&!(LEGACY&&stack.is(Items.BOOK)&&Books.cover(stack)==null
+                &&stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).endsWith(".txt"));
     }
 
     private static void surface(PlayerInteractEvent.RightClickBlock e) {
@@ -123,6 +146,7 @@ public final class Wenjian {
             return;
         }
         var stack=e.getItemStack();
+        if(useBook(stack))return;
         int kind=style(stack);
         if(kind<0||!user.isShiftKeyDown()||e.getFace()!=net.minecraft.core.Direction.UP)return;
         if(user instanceof ServerPlayer p&&near(p,pos))PlacedBook.place(p,pos.above(),stack,kind);

@@ -11,6 +11,7 @@ import wenjian.reader.PageTransfer;
 
 public final class Wire {
     private Wire(){}
+    static java.util.function.BiConsumer<Output,Object> display=(msg,origin)->{};
     public static final int TURN=0, SAVE=1, SIGN=2, EXIT=3, MISS=4;
     public static final int OPEN=0, TEXT=1, IMAGE=2, END=3, TICKET=4;
     public record Input(UUID session,long revision,int op,int page,String text) implements CustomPacketPayload {
@@ -30,11 +31,11 @@ public final class Wire {
         @Override public Type<Output> type(){return ID;}
     }
     static void register(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("3");
+        var r=event.registrar(Wenjian.PROTOCOL);
         CardWire.register(r);
         r.playToServer(Input.ID,Input.CODEC,(in,ctx)->ctx.enqueueWork(()->{
             if(Wenjian.desk!=null && ctx.player() instanceof ServerPlayer p && p.connection==ctx.listener())Wenjian.desk.handle(p,in);
         }));
-        r.playToClient(Output.ID,Output.CODEC,(out,ctx)->ctx.enqueueWork(()->wenjian.client.ReaderScreen.receive(out,ctx.listener())));
+        r.playToClient(Output.ID,Output.CODEC,(out,ctx)->ctx.enqueueWork(()->display.accept(out,ctx.listener())));
     }
 }

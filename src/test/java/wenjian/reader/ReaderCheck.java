@@ -7,7 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import static wenjian.reader.PageTransfer.*;
 
-/** Standalone JDK 21 transport and viewport check. No game profile is required. */
+/** Standalone JDK 21 check with Art 09 fixtures. No client, server, or live profile required. */
 public final class ReaderCheck {
     private static int checks;
     private static void check(boolean ok) {
