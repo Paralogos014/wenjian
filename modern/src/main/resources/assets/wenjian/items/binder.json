@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": { "type": "minecraft:model", "model": "wenjian:item/binder" },
+    "entries": [
+      { "threshold": 19701, "model": { "type": "minecraft:model", "model": "wenjian:item/notice" } },
+      { "threshold": 19702, "model": { "type": "minecraft:model", "model": "wenjian:item/freight" } },
+      { "threshold": 19703, "model": { "type": "minecraft:model", "model": "wenjian:item/works" } },
+      { "threshold": 19704, "model": { "type": "minecraft:model", "model": "wenjian:item/journal" } },
+      { "threshold": 19705, "model": { "type": "minecraft:model", "model": "wenjian:item/plain_binder" } }
+    ]
+  }
+}

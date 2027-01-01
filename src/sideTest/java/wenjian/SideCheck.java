@@ -25,7 +25,15 @@ public final class SideCheck {
         var source=Wenjian.class.getProtectionDomain().getCodeSource().getLocation().getPath();
         check(source.endsWith("-"+args[0]+".jar"),source);
         check(Wenjian.LEGACY==legacy,"Unexpected activity profile");
-        check(Wenjian.PROTOCOL.equals(legacy?"4-activity":"4"),"Wrong protocol");
+        check(Wenjian.PROTOCOL.equals(legacy?"5-activity":"5"),"Wrong protocol");
+        check(Wenjian.class.getResource("gru/FieldNotebook.class")!=null,"Notebook item and server API");
+        check((Wenjian.class.getResource("client/FieldPages.class")!=null)==client,"Notebook reader");
+        check((Wenjian.class.getResource("/assets/wenjian/models/item/field_notebook.json")!=null)==client,"Notebook model");
+        check(Wenjian.class.getResource("/data/wenjian/recipe/field_notebook.json")!=null,"Notebook recipe");
+        check(Wenjian.class.getResource("gru/Statements.class")!=null,"Statement item and server API");
+        check(Wenjian.class.getResource("gru/StatementLedger.class")!=null,"Statement ledger");
+        check((Wenjian.class.getResource("/assets/wenjian/models/item/statement.json")!=null)==client,"Statement model");
+        check(Wenjian.class.getResource("/data/wenjian/recipe/statement.json")!=null,"Statement recipe");
         check((Wenjian.class.getResource("ClientInstall.class")!=null)==client,"Client entry point");
         check((Wenjian.class.getResource("gru/DeskClient.class")!=null)==client,"Client UI");
         check((Wenjian.class.getResource("/assets/wenjian/models/item/notice.json")!=null)==client,"Item models");

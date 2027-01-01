@@ -1,0 +1,147 @@
+import java.security.MessageDigest
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+def common = file('..')
+group = 'wenjian'
+version = '0.6.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+neoForge {
+    version = project.neo_version
+    mods { wenjian { sourceSet(sourceSets.main) } }
+    unitTest {
+        enable()
+        testedMod = mods.wenjian
+    }
+}
+
+repositories { mavenCentral() }
+sourceSets {
+    sideTest
+    renderer { java.srcDir new File(common, 'src/renderer/java') }
+}
+// Keep the protocol, document renderer and shared tests identical across game versions.
+def inherit = { dest, local, dirs ->
+    dirs.each { dest.srcDir new File(common, "src/$it") }
+    def sharedSource = new File(common, 'src').toPath()
+    dest.exclude { el -> !el.directory && el.file.toPath().startsWith(sharedSource) && new File(local, el.path).isFile() }
+}
+inherit(sourceSets.main.java, file('src/main/java'), ['shared/java','neo/java','main/java'])
+inherit(sourceSets.test.java, file('src/test/java'), ['sharedTest/java','neoTest/java','test/java'])
+inherit(sourceSets.main.resources, file('src/main/resources'), ['main/resources'])
+configurations {
+    pdfLibraries {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+dependencies {
+    pdfLibraries 'org.apache.pdfbox:pdfbox:3.0.8'
+    pdfLibraries 'org.apache.pdfbox:pdfbox-io:3.0.8'
+    pdfLibraries 'org.apache.pdfbox:fontbox:3.0.8'
+    pdfLibraries 'commons-logging:commons-logging:1.4.0'
+    rendererImplementation files(configurations.pdfLibraries)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+sourceSets.sideTest.compileClasspath += sourceSets.test.compileClasspath
+tasks.named('test') { useJUnitPlatform() }
+
+// These exact archives are opened by the host's isolated PDF renderer.
+// Check them before compiling the adapter or adding them to the mod.
+def pins = new File(common, 'gradle/pdf-sha256.json')
+def libs = configurations.pdfLibraries
+def verify = tasks.register('verifyPdfLibraries') {
+    inputs.file(pins)
+    inputs.files(libs)
+    doLast {
+        def expected = new JsonSlurper().parse(pins)
+        def actual = libs.files.collectEntries { lib ->
+            [(lib.name): MessageDigest.getInstance('SHA-256').digest(lib.bytes).encodeHex().toString()]
+        }
+        if (expected != actual) throw new GradleException('PDF library set or SHA-256 mismatch')
+    }
+}
+tasks.named('compileRendererJava') { dependsOn verify }
+def adapter = tasks.register('rendererArchive', Jar) {
+    archiveFileName = 'renderer.bin'
+    destinationDirectory = layout.buildDirectory.dir('embedded')
+    from sourceSets.renderer.output
+}
+def moduleVersion = project.version.toString()
+tasks.named('processResources') {
+    dependsOn verify
+    filteringCharset = 'UTF-8'
+    inputs.property 'moduleVersion', moduleVersion
+    filesMatching('META-INF/neoforge.mods.toml') { expand moduleVersion: moduleVersion }
+    filesMatching('assets/wenjian/lang/*.json') {
+        filter { String line -> line.replace('key.categories.wenjian', 'key.category.wenjian.documents') }
+    }
+    from(adapter) { into 'wenjian/embedded' }
+    from(libs) { into 'wenjian/embedded'; rename { it.replace('.jar','.bin') } }
+    libs.files.each { lib ->
+        from(zipTree(lib)) {
+            include 'META-INF/LICENSE*', 'META-INF/NOTICE*'
+            into 'third-party/' + lib.name
+        }
+    }
+}
+tasks.withType(Jar).configureEach {
+    includeEmptyDirs = false
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(new File(common, 'LICENSE')) { into 'META-INF' }
+}
+// Only the two physical artifacts include a marker for the intended side.
+tasks.named('jar') { enabled = false }
+tasks.register('checkReader', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'wenjian.reader.ReaderCheck'
+    args layout.buildDirectory.dir('reader-check').get().asFile, '--fixture'
+}
+tasks.named('check') { dependsOn 'checkReader' }
+
+// A physical client can also host an integrated server. Both sides render
+// documents on their host, but the dedicated artifact has no client UI.
+['server','client'].each { side ->
+    def artifact = tasks.register(side+'Jar', Jar) {
+        archiveBaseName = 'wenjian-neoforge-26.1.2'
+        archiveClassifier = side
+        from(new File(common, 'THIRD_PARTY.md')) { into 'META-INF' }
+        from sourceSets.main.output
+        from(new File(common, "src/${side}/resources"))
+        if (side == 'server') {
+            exclude 'assets/**', 'wenjian/client/**', 'wenjian/ClientInstall.class', 'wenjian/gru/*Screen*.class',
+                    'wenjian/gru/DeskClient*.class', 'wenjian/gru/BookPanel*.class',
+                    'wenjian/gru/ClientTransfers*.class', 'wenjian/gru/Inbox*.class'
+        }
+    }
+    def bundle = tasks.register(side+'Zip', Zip) {
+        archiveBaseName = 'wenjian-neoforge-26.1.2'
+        archiveClassifier = side
+        from(artifact) { into 'mods' }
+    }
+    tasks.named('assemble') { dependsOn bundle }
+    [false,true].each { legacy ->
+        def smoke = tasks.register(side+(legacy?'ActivityCheck':'Check'), JavaExec) {
+            dependsOn artifact, 'sideTestClasses', 'prepareNeoForgeTestFiles'
+            workingDir = layout.buildDirectory.dir("smoke/${side}-${legacy}").get().asFile
+            doFirst { workingDir.mkdirs() }
+            jvmArgs "@${layout.buildDirectory.file('moddev/junit/vmArgs.txt').get().asFile}"
+            classpath = files(sourceSets.sideTest.output, artifact) + (sourceSets.test.runtimeClasspath - sourceSets.main.output - sourceSets.test.output)
+            mainClass = 'packaging.SideCheck'
+            systemProperty 'wenjian.legacy', legacy.toString()
+            args side, legacy.toString()
+        }
+        tasks.named('check') { dependsOn smoke }
+    }
+}

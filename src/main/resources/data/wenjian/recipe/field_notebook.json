@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "minecraft:book"},
+    {"item": "minecraft:feather"},
+    {"item": "minecraft:ink_sac"},
+    {"item": "minecraft:copper_ingot"}
+  ],
+  "result": {"id": "wenjian:field_notebook", "count": 1}
+}

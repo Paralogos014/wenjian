@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items":[{"items":"minecraft:book"}]}
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe":"wenjian:field_notebook"}
+    }
+  },
+  "requirements": [["book", "unlocked"]],
+  "rewards": {"recipes":["wenjian:field_notebook"]}
+}

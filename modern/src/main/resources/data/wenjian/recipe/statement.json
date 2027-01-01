@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:feather",
+    "minecraft:ink_sac",
+    "minecraft:red_dye"
+  ],
+  "result": {"id": "wenjian:statement", "count": 1}
+}

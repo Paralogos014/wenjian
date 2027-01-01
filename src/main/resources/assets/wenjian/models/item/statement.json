@@ -1,0 +1,72 @@
+{
+  "textures": {
+    "particle": "minecraft:block/bone_block_side",
+    "paper": "minecraft:block/bone_block_side",
+    "roll": "minecraft:block/sandstone_top",
+    "ink": "minecraft:block/brown_terracotta",
+    "ribbon": "minecraft:block/red_terracotta",
+    "wax": "minecraft:block/red_concrete",
+    "gold": "minecraft:block/gold_block"
+  },
+  "display": {
+    "gui": {"rotation": [9, -19, -10], "scale": [0.99, 0.99, 0.99]},
+    "ground": {"rotation": [90, 0, 0], "translation": [0, 1, 0], "scale": [0.65, 0.65, 0.65]},
+    "fixed": {"rotation": [0, 180, 0]},
+    "thirdperson_righthand": {"rotation": [-30, 0, 0], "translation": [0, 2.5, 0], "scale": [0.6, 0.6, 0.6]},
+    "firstperson_righthand": {"rotation": [0, -22, -7], "translation": [1, 2, 0], "scale": [0.74, 0.74, 0.74]}
+  },
+  "elements": [
+    {
+      "from": [2.8,2,7.6], "to": [13.2,14,8.2],
+      "faces": { "east":{"texture":"#paper"}, "west":{"texture":"#paper"}, "north":{"texture":"#paper"}, "south":{"texture":"#paper"}, "up":{"texture":"#paper"}, "down":{"texture":"#paper"} }
+    },
+    {
+      "from": [2,13,7.25], "to": [14,14.6,8.75],
+      "faces": { "east":{"texture":"#roll"}, "west":{"texture":"#roll"}, "north":{"texture":"#roll"}, "south":{"texture":"#roll"}, "up":{"texture":"#roll"}, "down":{"texture":"#roll"} }
+    },
+    {
+      "from": [2,2,7.25], "to": [14,3.6,8.75],
+      "faces": { "east":{"texture":"#roll"}, "west":{"texture":"#roll"}, "north":{"texture":"#roll"}, "south":{"texture":"#roll"}, "up":{"texture":"#roll"}, "down":{"texture":"#roll"} }
+    },
+    {
+      "from": [4.25,10.9,8.19], "to": [9.1,11.6,8.31],
+      "faces": { "east":{"texture":"#ink"}, "west":{"texture":"#ink"}, "north":{"texture":"#ink"}, "south":{"texture":"#ink"}, "up":{"texture":"#ink"}, "down":{"texture":"#ink"} }
+    },
+    {
+      "from": [4.25,9.4,8.19], "to": [11.7,9.8,8.31],
+      "faces": { "east":{"texture":"#ink"}, "west":{"texture":"#ink"}, "north":{"texture":"#ink"}, "south":{"texture":"#ink"}, "up":{"texture":"#ink"}, "down":{"texture":"#ink"} }
+    },
+    {
+      "from": [4.25,8.35,8.19], "to": [9.9,8.75,8.31],
+      "faces": { "east":{"texture":"#ink"}, "west":{"texture":"#ink"}, "north":{"texture":"#ink"}, "south":{"texture":"#ink"}, "up":{"texture":"#ink"}, "down":{"texture":"#ink"} }
+    },
+    {
+      "from": [4.25,7.3,8.19], "to": [11.5,7.7,8.31],
+      "faces": { "east":{"texture":"#ink"}, "west":{"texture":"#ink"}, "north":{"texture":"#ink"}, "south":{"texture":"#ink"}, "up":{"texture":"#ink"}, "down":{"texture":"#ink"} }
+    },
+    {
+      "from": [4.25,5.1,8.19], "to": [6.95,5.65,8.31],
+      "faces": { "east":{"texture":"#ink"}, "west":{"texture":"#ink"}, "north":{"texture":"#ink"}, "south":{"texture":"#ink"}, "up":{"texture":"#ink"}, "down":{"texture":"#ink"} }
+    },
+    {
+      "from": [8.55,0.5,8.76], "to": [9.9,5.3,8.88],
+      "faces": { "east":{"texture":"#ribbon"}, "west":{"texture":"#ribbon"}, "north":{"texture":"#ribbon"}, "south":{"texture":"#ribbon"}, "up":{"texture":"#ribbon"}, "down":{"texture":"#ribbon"} }
+    },
+    {
+      "from": [10.2,1.05,8.76], "to": [11.6,5.3,8.88],
+      "faces": { "east":{"texture":"#ribbon"}, "west":{"texture":"#ribbon"}, "north":{"texture":"#ribbon"}, "south":{"texture":"#ribbon"}, "up":{"texture":"#ribbon"}, "down":{"texture":"#ribbon"} }
+    },
+    {
+      "from": [8.05,3.7,8.85], "to": [12.1,6,9.4],
+      "faces": { "east":{"texture":"#wax"}, "west":{"texture":"#wax"}, "north":{"texture":"#wax"}, "south":{"texture":"#wax"}, "up":{"texture":"#wax"}, "down":{"texture":"#wax"} }
+    },
+    {
+      "from": [8.8,3,8.85], "to": [11.35,6.7,9.36],
+      "faces": { "east":{"texture":"#wax"}, "west":{"texture":"#wax"}, "north":{"texture":"#wax"}, "south":{"texture":"#wax"}, "up":{"texture":"#wax"}, "down":{"texture":"#wax"} }
+    },
+    {
+      "from": [9.5,4.2,9.4], "to": [10.7,5.4,9.55],
+      "faces": { "east":{"texture":"#gold"}, "west":{"texture":"#gold"}, "north":{"texture":"#gold"}, "south":{"texture":"#gold"}, "up":{"texture":"#gold"}, "down":{"texture":"#gold"} }
+    }
+  ]
+}

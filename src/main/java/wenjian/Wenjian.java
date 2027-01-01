@@ -44,12 +44,14 @@ public final class Wenjian {
     private static final boolean CLIENT=Wenjian.class.getResource("client.marker")!=null;
     // The existing universal activity build keeps its registries. Side-specific builds opt in together.
     static final boolean LEGACY=(!SERVER&&!CLIENT)||Boolean.getBoolean("wenjian.legacy");
-    static final String PROTOCOL=LEGACY?"4-activity":"4";
+    static final String PROTOCOL=LEGACY?"5-activity":"5";
 
     public Wenjian(IEventBus bus,net.neoforged.api.distmarker.Dist dist) {
         boolean physicalClient=dist==net.neoforged.api.distmarker.Dist.CLIENT;
         if(SERVER&&physicalClient||CLIENT&&!physicalClient)
-            throw new IllegalStateException("文件 0.4.0 安装端错误，请检查 client / server 分包");
+            throw new IllegalStateException("文件 0.6.0 安装端错误，请检查 client / server 分包");
+        wenjian.gru.FieldNotebook.install(bus,PROTOCOL);
+        wenjian.gru.Statements.install(bus);
         Gru.install(bus,PROTOCOL);
         if(LEGACY)registerActivity(bus);
         bus.addListener(Wire::register);

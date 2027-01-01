@@ -1,26 +1,36 @@
-# 文件 · Wenjian 0.4.0
+# 文件 · Wenjian 0.6.0
 
-用一本原版普通书装订值班表、地图册或规章手册。读者可以传阅实体书，也能在游戏里的收件箱接收管理员发来的文稿。PDF 由世界主机处理，玩家无需另装阅读器。
+在铁砧上把一本普通书改名为值班表的文件名，拿起来就能装订、翻页、转交。管理员也可以把 PDF 发到玩家收件箱。0.6.0 新增观察笔记本和村庄证言，支持 Minecraft Java 版 1.21.1 和 26.1.2。
 
-**Minecraft Java 版 1.21.1 · NeoForge 21.1.247 · Java 21**
+极夜科工（Polar-Night Industry）开发与发布，联系邮箱 pn_industry@163.com。本模组为非官方 Minecraft 作品，未经 Mojang 或 Microsoft 批准，与两者无关联。
 
-## 安装与升级
+## 安装
 
-从 [0.4.0 发布页](https://github.com/Paralogos014/wenjian/releases/tag/v0.4.0) 选对应的 JAR 放入实例的 `mods/`。每个实例只保留一份「文件」。多人游戏要同步更新服务端和所有客户端。
+从 [0.6.0 发布页](https://github.com/Paralogos014/wenjian/releases/tag/v0.6.0) 选择游戏版本。**单机、局域网房主和加入服务器的玩家装 client，独立专服装 server。** 每个实例的 `mods/` 中只保留一份「文件」。
 
-| 运行位置 | 安装文件 |
-| --- | --- |
-| 单机、局域网房主、加入服务器的玩家 | `wenjian-neoforge-1.21.1-0.4.0-client.jar` |
-| 独立专用服务器 | `wenjian-neoforge-1.21.1-0.4.0-server.jar` |
-
-**升级旧世界前请停服并完整备份世界和旧模组。** 先在副本上试用。若旧档有文件簿、平放书、竹简、袖珍手记等旧物品或方块，首次加载前就要给专服和每个客户端的 JVM 参数都加上 `-Dwenjian.legacy=true`。单机只需设置客户端。移出 0.3.0 或旧通用包，保留原文稿和旧档数据，确认书册、内容和手记都正常后再迁移。
-
-| 模式 | 通信协议 | 用法 |
+| 游戏与运行环境 | 客户端、单机 | 独立专服 |
 | --- | --- | --- |
-| 标准，默认开启 | `4` | 新世界用原版普通书装订 PDF。支持收件箱、按需阅读和定时分发。 |
-| 旧版兼容 | `4-activity` | 保留标准功能，另启用旧书册、TXT、平放阅读和袖珍手记。 |
+| 1.21.1 · NeoForge 21.1.247 · Java 21 | `wenjian-neoforge-1.21.1-0.6.0-client.jar` | `wenjian-neoforge-1.21.1-0.6.0-server.jar` |
+| 26.1.2 · NeoForge 26.1.2.130 · Java 25 | `wenjian-neoforge-26.1.2-0.6.0-client.jar` | `wenjian-neoforge-26.1.2-0.6.0-server.jar` |
 
-两端模式必须一致。0.3.0 的协议 3 不能混用。已有旧物品的世界请保持兼容模式。
+专服和所有客户端的游戏版本、模组版本、模式都要一致。默认协议 `5`，旧版兼容模式为 `5-activity`，无法和 0.4.0 的协议混用。
+
+**升级前请退出游戏、停服，备份整个世界和原模组。** 含文件簿、竹简、平放书或袖珍手记的旧世界，请在首次加载前给专服和每位玩家的 JVM 参数都添加 `-Dwenjian.legacy=true`，以后也保留这个设置。单机只设置客户端。跨游戏版本迁移另见下文。
+
+## 观察笔记本与村庄证言
+
+两件物品在两种模式下都能无序合成。
+
+| 物品 | 每种材料各一个 | 用法 |
+| --- | --- | --- |
+| 观察笔记本 | 书、羽毛、墨囊、铜锭 | 放在背包或副手，右键翻阅，潜行右键暂停或恢复记录。 |
+| 村庄证言 | 纸、羽毛、墨囊、红色染料 | 右键切换说法，潜行右键指认附近玩家，再潜行对空右键签署。 |
+
+**观察笔记本**显示本人的最近 32 条不同观察。记录由接入 [FieldNotebook.record](src/neo/java/wenjian/gru/FieldNotebook.java) 的服务端模组提供，单独安装时可能一直为空。转交笔记本只交出物品，另一位玩家打开时会看到自己的记录。暂停后仍能查阅旧内容。
+
+**村庄证言**默认指认「袭击村民」，也可切换为「伤害家畜」。靠近另一位看得见的玩家，指认后核对预览。在 1200 游戏刻内移开准星，避开方块与实体，潜行对空使用。签署后，其他人拿到证言可在原世界右键查验署名和说法。署名有效不能证明指控属实。
+
+证言有效期 24000 游戏刻，正常速度下约 20 分钟。同一人至少间隔 100 刻才能再次签署，有效期内不能重复签署对同一人的相同指控。每位作者最多保有 16 份有效证言，整个世界上限 1024 份。
 
 ## 第一次装订
 
@@ -64,28 +74,34 @@
 
 - 在兼容模式下，可用 `/give @s wenjian:binder` 取得文件簿，铁砧命名为 `值班表.txt` 后打开同名 UTF-8 文稿。潜行右键坚实方块顶面平放，右键阅读，有建造权限时可潜行空手右键取回。带同名 JSON 的受管 PDF 走原版普通书流程。
 - 兼容模式下的空白袖珍手记可书写、转交续写，确认签名后整册只读。
-- [思绪](https://github.com/Paralogos014/thoughts) 是可选联动。客户端实际显示正文后，`wenjian.api.ReadingTitles` 仅向本地监听方提供标题与去重标识。笔记由读者自己写。若旧记录保留了翻译键，可在思绪里手动重命名，避免丢失原笔记。
+- [思绪](https://github.com/Paralogos014/thoughts) 是可选联动。普通文稿实际显示后，`ReadingTitles` 只向本地监听方提供标题和去重标识，不导入 PDF 正文。
+- 观察笔记本另走服务端联动。双方安装兼容的「思绪」时，新观察可把标识、标题和观察摘要传给本人的「思绪」。打开笔记本时还会尝试补发旧观察。
 - 「证件」是单页书型。可出示、核验的证件需其他模组接入 `wenjian.api.CardViews`，独立安装没有发证命令。
 
-## 原稿、缓存与备份
+## 文稿预检和迁移
 
-仅导入可信且获授权的文稿。PDF 须未加密，最多 32 MiB、512 页。兼容模式的 TXT 须为 UTF-8，最多 512 KiB。可用 Java 21 在本机预检，最后一项替换为文稿目录。
+仅导入可信且有权分发的文稿。PDF 须未加密，最多 32 MiB、512 页。兼容模式的 TXT 须为 UTF-8，最多 512 KiB。用对应版本的 Java 预检文稿目录，下例用 1.21.1 客户端包。
 
 ```sh
-java -cp wenjian-neoforge-1.21.1-0.4.0-client.jar wenjian.reader.Preflight ./sample-documents
+java -cp wenjian-neoforge-1.21.1-0.6.0-client.jar wenjian.reader.Preflight ./sample-documents
 ```
 
-预检会输出文稿名和页数。在专服上执行时，请将示例里的客户端包名改为专服包名。
+- 完整备份世界，保留 `wenjian/`、`wenjian-gru/`、适用的 `wenjian-event/`、玩家数据和世界数据。这些目录可能有原稿、观察、证言、授权索引和签收记录，请勿将它们或个人缓存放入整合包。
+- 26.1.2 在新文件不存在时尝试从 `data/wenjian_statements.dat` 导入证言到 `data/wenjian/statements.dat`。兼容模式下还会从 `data/wenjian_library.dat` 导入旧书册到 `data/wenjian/library.dat`。原文件保留。若日志中出现导入警告，先在副本里排查，勿手动删除新文件。
+- 以上导入只处理本模组的两类记录。先用备份副本验证整张地图和其他模组，再迁移正式世界。回退时一并还原旧版本和升级前的备份。
+- `deleteSource` 默认关闭。显式启用并设定到期停读后会删除匹配版本的服务器原件，请先备份。
 
-- 一起备份世界中的 `wenjian/`、`wenjian-gru/`、适用的 `wenjian-event/` 和旧档 `data/wenjian_library.dat`。这些目录可能包含原稿、授权索引和签收记录。不要将它们或客户端 `wenjian-cache/` 放入公开整合包。
-- `deleteSource` 默认关闭。显式开启并设置到期停读后会删除匹配版本的服务器原件，启用前请备份。发布公开文稿时也请先确认是否确实需要允许下载 PDF 原件。
+## 构建
 
-## 构建与检查
+从同一个仓库选择对应目录运行。首次构建需要下载依赖。Windows 下将 `gradlew` 换成 `gradlew.bat`。
 
-使用 JDK 21，在仓库根目录执行 `./gradlew clean build`，Windows 运行 `gradlew.bat clean build`。首次构建需要下载依赖。构建会校验四个 PDF 相关库的 SHA-256，执行单元测试、阅读器检查和两种模式下的客户端与专服入口检查。两份分端 JAR 输出到 `build/libs/`，对应的 ZIP 位于 `build/distributions/`。可另用 `python art/models.py --check` 核对模型和贴图。
+| 目标 | 目录 | 命令 | 产物路径（相对仓库根目录） |
+| --- | --- | --- | --- |
+| 1.21.1 · JDK 21 | 仓库根目录 | `./gradlew clean build` | `build/libs/` |
+| 26.1.2 · JDK 25 | `modern/` | `../gradlew clean build` | `modern/build/libs/` |
 
-## 署名与许可
+26.1.2 优先使用 `modern/src` 下的版本适配文件，其余源码、贴图和阅读器来自根目录。两套构建均校验 PDF 组件、运行单元测试、阅读器检查和分端入口检查。可在仓库根目录执行 `python art/models.py --check` 核对旧书册资源和语言文件。
 
-© 2026 极夜科工（Polar-Night Industry）。原创代码及说明采用 [MIT 许可](LICENSE)。美术资源与第三方组件的使用范围见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+发现 bug 可以[提 Issue](https://github.com/Paralogos014/wenjian/issues)，附游戏版本、模组版本、安装端、模式和复现步骤。也欢迎提交 PR。
 
-本项目为非官方 Minecraft 模组，未经 Mojang 或 Microsoft 批准，亦与其无隶属关系。
+[MIT](LICENSE) · [第三方声明](THIRD_PARTY.md)

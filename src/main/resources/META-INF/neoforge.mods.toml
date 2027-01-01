@@ -5,7 +5,11 @@ license="MIT"
 modId="wenjian"
 version="${moduleVersion}"
 displayName="文件"
-description='''用原版书装订和阅读 PDF，按需获取页面或在收件箱接收文稿。兼容模式支持旧书册、TXT 和袖珍手记。'''
+authors="极夜科工（Polar-Night Industry）"
+displayURL="https://github.com/Paralogos014/wenjian"
+description='''装订和分发 PDF，使用观察笔记本和村庄证言。兼容模式另支持旧书册、TXT 和袖珍手记。
+联系邮箱 pn_industry@163.com
+本模组为非官方 Minecraft 作品，未经 Mojang 或 Microsoft 批准，与两者无关联。'''
 [[dependencies.wenjian]]
 modId="neoforge"
 type="required"

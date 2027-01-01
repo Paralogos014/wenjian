@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "paper": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "minecraft:paper"}]}},
+    "known": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": "wenjian:statement"}}
+  },
+  "requirements": [["paper", "known"]],
+  "rewards": {"recipes": ["wenjian:statement"]}
+}
